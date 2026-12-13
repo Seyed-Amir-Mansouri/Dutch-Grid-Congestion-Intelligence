@@ -218,7 +218,8 @@ def for_days(config, days, sdac: pd.DataFrame, forecasts: pd.DataFrame, weather:
     found = found[found["delivery_date"].isin(days)]
     missing = [day for day in days if day not in set(found["delivery_date"])]
     if missing:
-        found = pd.concat([found, run(config, missing, sdac, forecasts, weather)], ignore_index=True)
+        new = run(config, missing, sdac, forecasts, weather)
+        found = pd.concat([found, new], ignore_index=True) if len(found) else new
     return found
 
 

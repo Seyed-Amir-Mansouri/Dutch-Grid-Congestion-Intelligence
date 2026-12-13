@@ -105,3 +105,11 @@ def to_notices(records: list[dict]) -> pd.DataFrame:
             _notice_time(period.group(1)), _notice_time(period.group(2)), _to_local(created),
         ))
     return pd.DataFrame(rows, columns=schemas.NOTICE_COLUMNS)
+
+
+def keep_history(saved: pd.DataFrame, fetched: pd.DataFrame) -> pd.DataFrame:
+    """Add the saved rows announced before the oldest one GOPACS still serves."""
+    if not len(fetched):
+        return saved
+    older = saved[saved["announced_at"] < fetched["announced_at"].min()]
+    return pd.concat([older, fetched], ignore_index=True) if len(older) else fetched

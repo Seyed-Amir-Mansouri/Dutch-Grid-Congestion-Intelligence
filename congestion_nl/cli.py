@@ -124,10 +124,16 @@ def cmd_fetch_gopacs(args: argparse.Namespace) -> None:
     notices = gopacs_source.to_notices(records)
 
     path = config.resolve(config.paths.gopacs)
+    notices_path = config.resolve(config.paths.notices)
+    # GOPACS only serves about two years, so older rows come from the saved files
+    times = ["start_time", "end_time", "announced_at"]
+    if path.exists():
+        events = gopacs_source.keep_history(pd.read_csv(path, parse_dates=times), events)
+    if notices_path.exists():
+        notices = gopacs_source.keep_history(pd.read_csv(notices_path, parse_dates=times), notices)
     path.parent.mkdir(parents=True, exist_ok=True)
     events.to_csv(path, index=False)
     print(f"gopacs: {path} ({len(events)} rows from {len(records)} announcements)")
-    notices_path = config.resolve(config.paths.notices)
     notices.to_csv(notices_path, index=False)
     print(f"notices: {notices_path} ({len(notices)} transport-restriction notices)")
 
