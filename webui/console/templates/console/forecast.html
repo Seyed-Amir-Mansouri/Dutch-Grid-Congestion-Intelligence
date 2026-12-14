@@ -56,7 +56,7 @@
           <td class="meter-cell">{{ r.peak_meter }}</td>
           <td class="meter-cell">{{ r.inspector_meter }}</td>
           <td class="mono">{{ r.window_start }}–{{ r.window_end }}</td>
-          {% if settled %}<td>{% if r.had_request == 1 %}<span class="tag tag-yes">✓ Yes</span>{% else %}<span class="tag tag-no">✕ No</span>{% endif %}</td>{% endif %}
+          {% if settled %}<td class="mono">{% for span in r.actual %}{{ span }}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="tag tag-no">✕ No</span>{% endfor %}</td>{% endif %}
         </tr>
       {% endfor %}
       </tbody>

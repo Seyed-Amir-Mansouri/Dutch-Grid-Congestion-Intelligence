@@ -90,6 +90,21 @@ def request_days() -> pd.DataFrame:
     return request_quarters()[schemas.AREA_KEY].drop_duplicates().assign(had_request=1)
 
 
+def request_windows(day: pd.Timestamp) -> dict[str, list[str]]:
+    """The requested times of each area on one day, with touching or overlapping requests joined."""
+    found = request_quarters()
+    out = {}
+    for area, group in found[found["delivery_date"] == day].groupby("area"):
+        spans = []
+        for quarter in sorted(set(group["quarter"])):
+            if spans and quarter == spans[-1][1]:
+                spans[-1][1] = quarter + 1
+            else:
+                spans.append([quarter, quarter + 1])
+        out[area] = [f"{a // 4:02d}:{a % 4 * 15:02d}–{b // 4:02d}:{b % 4 * 15:02d}" for a, b in spans]
+    return out
+
+
 def label_end() -> pd.Timestamp | None:
     """The last delivery day whose GOPACS record is complete."""
     found = events()
@@ -141,6 +156,8 @@ def forecast(day: pd.Timestamp, kind: str) -> pd.DataFrame:
     if end is not None and day <= end:
         rows = rows.merge(request_days(), on=schemas.AREA_KEY, how="left")
         rows["had_request"] = rows["had_request"].fillna(0).astype(int)
+        windows = request_windows(day)
+        rows["actual"] = [windows.get(area, []) for area in rows["area"]]
     else:
         rows["had_request"] = pd.NA
     return rows.sort_values("peak_probability", ascending=False).reset_index(drop=True)
