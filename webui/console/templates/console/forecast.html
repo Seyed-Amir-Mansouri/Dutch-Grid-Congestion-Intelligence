@@ -44,15 +44,16 @@
 
   <section class="panel">
     <header class="panel-head"><h2>Flagged areas</h2><span class="muted">{{ flagged|length }} of {{ active }}</span></header>
-    <p class="muted pad">Peak is the highest chance of a request in any quarter-hour. Inspector is how sure the inspector is that the flag is right. Risk window is the time of day when the chance is high.</p>
+    <p class="muted pad">Direction is the area's usual one, from its earlier requests: feed-in means downward, offtake means upward. Peak is the highest chance of a request in any quarter-hour. Inspector is how sure the inspector is that the flag is right. Risk window is the time of day when the chance is high.</p>
     {% if flagged %}
     <div class="table-scroll"><table class="table">
-      <thead><tr><th></th><th>Area</th><th>Peak</th><th>Inspector</th><th>Risk window</th>{% if settled %}<th>Request</th>{% endif %}</tr></thead>
+      <thead><tr><th></th><th>Area</th><th>Direction</th><th>Peak</th><th>Inspector</th><th>Risk window</th>{% if settled %}<th>Request</th>{% endif %}</tr></thead>
       <tbody>
       {% for r in flagged %}
         <tr class="row-{{ r.status }} row-pick" data-point="{{ r.id }}" tabindex="0">
           <td class="icon-cell" title="{% if r.status == 'alert' %}Kept by the inspector{% else %}Removed by the inspector{% endif %}">{{ r.icon }}</td>
           <td class="area"><span title="{{ r.area }}">{{ r.area }}</span><small>{{ r.cell|default:"not located" }}</small></td>
+          <td>{% if r.direction == "feed-in" %}<span title="Downward: produce less or use more">↓ Feed-in</span>{% elif r.direction == "offtake" %}<span title="Upward: produce more or use less">↑ Offtake</span>{% else %}–{% endif %}</td>
           <td class="meter-cell">{{ r.peak_meter }}</td>
           <td class="meter-cell">{{ r.inspector_meter }}</td>
           <td class="mono">{{ r.window_start }}–{{ r.window_end }}</td>

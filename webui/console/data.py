@@ -105,6 +105,14 @@ def request_windows(day: pd.Timestamp) -> dict[str, list[str]]:
     return out
 
 
+def usual_directions(day: pd.Timestamp) -> pd.Series:
+    """Each area's usual request direction before a day: the one on at least half of its request days."""
+    found = request_quarters()
+    found = found[found["delivery_date"] < day].drop_duplicates(["area", "delivery_date", "direction"])
+    share = (found["direction"] == "feed-in").groupby(found["area"]).mean()
+    return share.map(lambda s: "feed-in" if s >= 0.5 else "offtake")
+
+
 def label_end() -> pd.Timestamp | None:
     """The last delivery day whose GOPACS record is complete."""
     found = events()
@@ -152,6 +160,7 @@ def forecast(day: pd.Timestamp, kind: str) -> pd.DataFrame:
     rows = rows.drop_duplicates(schemas.AREA_KEY, keep="last")
     rows = rows.merge(locations()[["area", "lat", "lon", "cell"]], on="area", how="left")
     rows["status"] = rows.apply(status_of, axis=1) if len(rows) else []
+    rows["direction"] = rows["area"].map(usual_directions(day))
     end = label_end()
     if end is not None and day <= end:
         rows = rows.merge(request_days(), on=schemas.AREA_KEY, how="left")
